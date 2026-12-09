@@ -5,6 +5,8 @@ import {
   ANNOTATION_STYLES,
   type AnnotationMetadata,
   type AnnotationStyle,
+  CUSTOM_ANNOTATION_COLOR_PATTERN,
+  isCustomAnnotationColor,
   type PlateLayer,
   type PlateSize,
   type WellAnnotation,
@@ -38,18 +40,30 @@ const metadataSchema = z.record(z.string(), metadataValueSchema);
 const annotationStyleSchema = z
   .object({
     id: z.string(),
-    color: z.enum([
-      "blue",
-      "cyan",
-      "gray",
-      "green",
-      "orange",
-      "purple",
-      "red",
-      "yellow",
+    color: z.union([
+      z.enum([
+        "blue",
+        "cyan",
+        "gray",
+        "green",
+        "orange",
+        "purple",
+        "red",
+        "yellow",
+      ]),
+      z.string().regex(CUSTOM_ANNOTATION_COLOR_PATTERN),
     ]),
   })
   .superRefine((style, context) => {
+    if (isCustomAnnotationColor(style.color)) {
+      if (style.id !== style.color) {
+        context.addIssue({
+          code: "custom",
+          message: "Custom annotation style ID must equal its hex color",
+        });
+      }
+      return;
+    }
     const known = ANNOTATION_STYLES.find((item) => item.id === style.id);
     if (!known || known.color !== style.color) {
       context.addIssue({
@@ -331,6 +345,7 @@ export function parsePlateState<
 }
 
 export function annotationStyleForColor(color: string): AnnotationStyle | null {
+  if (isCustomAnnotationColor(color)) return { id: color, color };
   return (
     ANNOTATION_STYLES.find((style) => style.color === color.toLowerCase()) ??
     null

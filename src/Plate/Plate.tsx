@@ -10,7 +10,13 @@ import Selecto from "react-selecto";
 
 import { cn } from "../utils";
 import type { PlateActions, PlateState } from "./hooks/usePlateReducer";
-import type { PlateLayer, PlateSize, WellAnnotation } from "./schemas";
+import {
+  annotationColorToCSS,
+  annotationTextColor,
+  type PlateLayer,
+  type PlateSize,
+  type WellAnnotation,
+} from "./schemas";
 import { getRowLabel, indexToExcelCell, plateSizeToRowsCols } from "./utils";
 
 export interface PlateProps<WellMetaT extends Record<string, unknown>> {
@@ -357,8 +363,7 @@ const Well = <WellMetaT extends Record<string, unknown>>({
   annotations,
 }: WellProps<WellMetaT>) => {
   const label = indexToExcelCell(index, plateSize);
-  const overflow = Math.max(0, annotations.length - 3);
-  const visible = overflow > 0 ? annotations.slice(0, 3) : annotations;
+  const topAnnotation = annotations[annotations.length - 1];
   const accessibleLabel = [
     label,
     isExcluded ? "excluded" : null,
@@ -366,49 +371,44 @@ const Well = <WellMetaT extends Record<string, unknown>>({
     annotations.length
       ? `annotations: ${annotations.map((annotation) => annotation.label).join(", ")}`
       : null,
-    overflow ? `${overflow} additional annotations` : null,
   ]
     .filter(Boolean)
     .join(", ");
   const content = (
     <>
+      {topAnnotation && !isExcluded && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0"
+          style={{
+            backgroundColor: annotationColorToCSS(
+              topAnnotation.annotationStyle.color,
+            ),
+          }}
+        />
+      )}
       <span
         className={cn(
           plateSize === 24 && "text-2xl",
           plateSize === 48 && "text-xl",
           plateSize === 96 && "text-sm",
           plateSize > 96 && "sr-only",
-          isSelected
-            ? "text-black dark:text-white"
-            : "text-[var(--color-well-foreground)]",
+          "relative",
+          !topAnnotation &&
+            (isSelected
+              ? "text-black dark:text-white"
+              : "text-[var(--color-well-foreground)]"),
         )}
+        style={
+          topAnnotation && !isExcluded
+            ? {
+                color: annotationTextColor(topAnnotation.annotationStyle.color),
+              }
+            : undefined
+        }
       >
         {label}
       </span>
-      {visible.map((annotation, annotationIndex) => (
-        <span
-          key={annotation.id}
-          aria-hidden="true"
-          className={cn(
-            !isExcluded &&
-              `platemap-annotation-${annotation.annotationStyle.color}`,
-            "absolute inset-y-0 opacity-40 transition-opacity duration-200",
-          )}
-          style={{
-            width: `${100 / (overflow ? 4 : visible.length)}%`,
-            left: `${(annotationIndex / (overflow ? 4 : visible.length)) * 100}%`,
-          }}
-        />
-      ))}
-      {overflow > 0 && (
-        <span
-          aria-hidden="true"
-          className="platemap-annotation-overflow"
-          style={{ width: "25%", left: "75%" }}
-        >
-          +{overflow}
-        </span>
-      )}
     </>
   );
   const classes = cn(

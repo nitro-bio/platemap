@@ -1,11 +1,5 @@
 # Nitro Platemap
 
-> [!IMPORTANT]
-> Active development has moved to
-> [`nitro-bio/nitro-bio-apps/packages/platemap`](https://github.com/nitro-bio/nitro-bio-apps/tree/main/packages/platemap).
-> This repository remains available as a read-only archive for historical
-> issues, pull requests, releases, and links.
-
 Accessible React components for building interactive laboratory plate maps. Nitro Platemap supports standard plate sizes from 24 to 1,536 wells, composable well annotations, editable layers, keyboard-friendly selection, CSV/JSON workflows, and customizable styling.
 
 Built for [Nitro Bio's BioGraphics](https://biographics.nitro.bio/) and [PlatePlanner](https://plateplanner.nitro.bio/), and available as a standalone React package.
@@ -21,6 +15,7 @@ Built for [Nitro Bio's BioGraphics](https://biographics.nitro.bio/) and [PlatePl
 - Add, rename, reorder, and delete layers with accessible controls
 - Import and export tidy CSV data or a versioned JSON document
 - Customize the interface with semantic `--platemap-*` CSS variables
+- Use preset annotation colors or canonical custom `#RRGGBB` colors
 - Render plates up to 1,536 wells and respect reduced-motion preferences
 
 ## Install
@@ -68,6 +63,7 @@ Flat view renders and edits the active layer, including overlapping color-coded 
 ![Nitro Platemap layers view with two layers](docs/screenshots/layers-view.jpg)
 
 `PlateControls` includes layer creation, activation, inline rename, accessible reordering, delete confirmation, view switching, and file import/export.
+Set `showExportControls={false}` to retain the import and layer controls while providing exports elsewhere.
 
 ## Data formats
 

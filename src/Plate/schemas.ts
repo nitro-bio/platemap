@@ -3,7 +3,7 @@ export type PlateSelection = {
   className?: string;
 };
 
-export type AnnotationColor =
+export type PresetAnnotationColor =
   | "blue"
   | "cyan"
   | "gray"
@@ -12,6 +12,38 @@ export type AnnotationColor =
   | "purple"
   | "red"
   | "yellow";
+export type CustomAnnotationColor = `#${string}`;
+export type AnnotationColor = PresetAnnotationColor | CustomAnnotationColor;
+
+export const CUSTOM_ANNOTATION_COLOR_PATTERN = /^#[0-9A-F]{6}$/;
+
+export function isCustomAnnotationColor(
+  color: string,
+): color is CustomAnnotationColor {
+  return CUSTOM_ANNOTATION_COLOR_PATTERN.test(color);
+}
+
+export function annotationColorToCSS(color: AnnotationColor): string {
+  return isCustomAnnotationColor(color) ? color : `var(--color-${color}-400)`;
+}
+
+export function annotationTextColor(
+  color: AnnotationColor,
+): "#000000" | "#FFFFFF" {
+  if (!isCustomAnnotationColor(color)) return "#000000";
+  const channels = [1, 3, 5].map(
+    (offset) => Number.parseInt(color.slice(offset, offset + 2), 16) / 255,
+  );
+  const luminance = channels
+    .map((channel) =>
+      channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4,
+    )
+    .reduce(
+      (sum, channel, index) => sum + channel * [0.2126, 0.7152, 0.0722][index],
+      0,
+    );
+  return luminance > 0.179 ? "#000000" : "#FFFFFF";
+}
 
 /** Semantic styling contract. Visual classes are owned by the component CSS. */
 export interface AnnotationStyle {

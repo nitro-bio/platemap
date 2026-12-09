@@ -90,4 +90,22 @@ describe("tidy CSV", () => {
       }),
     ).toThrow("invalid");
   });
+
+  test("round-trips exact custom hex colors", () => {
+    const annotations = parseLayerCSV(
+      "Well,Annotation,Color\nA1,Custom,#12ABEF",
+      { plateSize: 24, generateId: () => ids[0] },
+    );
+    expect(annotations[0].annotationStyle).toEqual({
+      id: "#12ABEF",
+      color: "#12ABEF",
+    });
+    expect(layerToCSV(annotations, 24)).toContain("#12ABEF");
+    expect(() =>
+      parseLayerCSV("Well,Annotation,Color\nA1,Custom,#12abef", {
+        plateSize: 24,
+        generateId: () => ids[0],
+      }),
+    ).toThrow("invalid");
+  });
 });

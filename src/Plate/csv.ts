@@ -128,7 +128,7 @@ export function parseLayerCSV<
       throw new Error(
         `CSV row ${rowNumber}, Well ${wellText} is outside the plate`,
       );
-    const colorText = get("Color").trim().toLowerCase();
+    const colorText = get("Color").trim();
     if (colorText && !annotationStyleForColor(colorText)) {
       throw new Error(`CSV row ${rowNumber}, Color ${colorText} is invalid`);
     }

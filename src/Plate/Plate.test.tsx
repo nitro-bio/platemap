@@ -39,7 +39,13 @@ const layers: PlateLayer[] = [
   },
 ];
 
-function Harness({ showLayers = false }: { showLayers?: boolean }) {
+function Harness({
+  showExportControls,
+  showLayers = false,
+}: {
+  showExportControls?: boolean;
+  showLayers?: boolean;
+}) {
   const reducer = usePlateReducer({
     initialPlateSize: 24,
     initialLayers: layers,
@@ -49,12 +55,34 @@ function Harness({ showLayers = false }: { showLayers?: boolean }) {
   return (
     <>
       <Plate {...reducer} />
-      <PlateControls {...reducer} />
+      <PlateControls {...reducer} showExportControls={showExportControls} />
     </>
   );
 }
 
 describe("Plate accessibility and layers", () => {
+  test("can hide exports without removing file imports", () => {
+    const { rerender } = render(<Harness />);
+    expect(screen.getByRole("button", { name: "Import CSV" })).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "Export active layer CSV" }),
+    ).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Import JSON" })).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "Export plate JSON" }),
+    ).toBeTruthy();
+
+    rerender(<Harness showExportControls={false} />);
+    expect(screen.getByRole("button", { name: "Import CSV" })).toBeTruthy();
+    expect(
+      screen.queryByRole("button", { name: "Export active layer CSV" }),
+    ).toBeNull();
+    expect(screen.getByRole("button", { name: "Import JSON" })).toBeTruthy();
+    expect(
+      screen.queryByRole("button", { name: "Export plate JSON" }),
+    ).toBeNull();
+  });
+
   test("renders only the active layer and supports native selection", () => {
     render(<Harness />);
     const well = screen.getByRole("button", {
@@ -120,17 +148,25 @@ describe("Plate accessibility and layers", () => {
     ).toBe("Layer 1 · 1 of 2");
   });
 
-  test("shows a four-part overflow representation while naming all annotations", () => {
+  test("renders the last overlapping annotation on top with readable text", () => {
     const overflowLayers: PlateLayer[] = [
       {
         id: LAYER_ONE,
         name: "Overflow",
-        annotations: Array.from({ length: 6 }, (_, index) => ({
-          id: `00000000-0000-4000-8000-${String(index + 10).padStart(12, "0")}`,
-          label: `Annotation ${index + 1}`,
-          wells: [0],
-          annotationStyle: BLUE_STYLE,
-        })),
+        annotations: [
+          {
+            id: "00000000-0000-4000-8000-000000000010",
+            label: "Preset",
+            wells: [0],
+            annotationStyle: BLUE_STYLE,
+          },
+          {
+            id: "00000000-0000-4000-8000-000000000011",
+            label: "Custom",
+            wells: [0],
+            annotationStyle: { id: "#102030", color: "#102030" },
+          },
+        ],
       },
     ];
     function OverflowHarness() {
@@ -140,17 +176,16 @@ describe("Plate accessibility and layers", () => {
       });
       return <Plate {...reducer} />;
     }
-    const { container } = render(<OverflowHarness />);
+    render(<OverflowHarness />);
+    const well = screen.getByRole("button", {
+      name: "A1, annotations: Preset, Custom",
+    });
+    const fill = well.querySelector<HTMLElement>('span[aria-hidden="true"]');
+    expect(fill?.style.backgroundColor).toBe("rgb(16, 32, 48)");
+    expect(well.textContent).toBe("A1");
     expect(
-      container.querySelectorAll(
-        '[data-well-index="0"] span[class*="platemap-annotation-"]',
-      ),
-    ).toHaveLength(4);
-    expect(
-      screen.getByRole("button", {
-        name: /Annotation 6.*3 additional annotations/,
-      }),
-    ).toBeTruthy();
+      well.querySelector<HTMLElement>("span:not([aria-hidden])")?.style.color,
+    ).toBe("rgb(255, 255, 255)");
   });
 
   test("renders and changes focus across eight 1,536-well planes", () => {

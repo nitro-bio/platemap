@@ -7,7 +7,7 @@ import type {
   PlateState,
   WellAnnotation,
 } from "./index";
-import { ANNOTATION_STYLES } from "./index";
+import { ANNOTATION_STYLES, isCustomAnnotationColor } from "./index";
 
 interface WellAnnotationEditorProps {
   plateState: PlateState<AnnotationMetadata>;
@@ -38,8 +38,11 @@ export const WellAnnotationEditor = ({
   const style = useMemo(
     () =>
       ANNOTATION_STYLES.find((candidate) => candidate.color === color) ??
+      (activeAnnotation?.annotationStyle.color === color
+        ? activeAnnotation.annotationStyle
+        : null) ??
       ANNOTATION_STYLES[0],
-    [color],
+    [activeAnnotation, color],
   );
 
   const saveAnnotation = (event: FormEvent<HTMLFormElement>) => {
@@ -124,6 +127,9 @@ export const WellAnnotationEditor = ({
               setColor(event.target.value as AnnotationColor)
             }
           >
+            {isCustomAnnotationColor(color) && (
+              <option value={color}>Custom ({color})</option>
+            )}
             {ANNOTATION_STYLES.map((candidate) => (
               <option key={candidate.id} value={candidate.color}>
                 {candidate.color[0].toUpperCase() + candidate.color.slice(1)}
