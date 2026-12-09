@@ -1,0 +1,480 @@
+/*
+ * @nitro-bio/platemap styles.
+ *
+ * Everything is scoped to `.platemap` roots: no global resets, no element
+ * selectors outside the component, and all tokens are `--platemap-*` custom
+ * properties you can override on `.platemap` or any ancestor.
+ *
+ * Dark mode applies under `.dark` or `[data-theme="dark"]` on any ancestor
+ * (or on the `.platemap` element itself).
+ */
+
+.platemap {
+  --platemap-font-size: 0.875rem;
+  --platemap-gap: 0.375rem;
+
+  --platemap-plate-background: #f4f4f5;
+  --platemap-plate-foreground: #27272a;
+  --platemap-header-text: #27272a;
+  --platemap-header-border: #27272a;
+  --platemap-header-hover: #e4e4e7;
+  --platemap-header-selected: #d4d4d8;
+
+  --platemap-well-background: #ffffff;
+  --platemap-well-border: #52525b;
+  --platemap-well-foreground: #52525b;
+  --platemap-well-excluded: #d4d4d8;
+
+  --platemap-selection-background: #d4d4d8;
+  --platemap-selection-ring: #18181b;
+  --platemap-preview-background: #e4e4e7;
+  --platemap-focus-ring: #2563eb;
+
+  --platemap-control-background: #ffffff;
+  --platemap-control-border: #d4d4d8;
+  --platemap-control-text: #18181b;
+  --platemap-control-active: #f4f4f5;
+  --platemap-control-destructive: #b91c1c;
+  --platemap-control-focus: #18181b;
+
+  --platemap-overflow-background: #ffffff;
+  --platemap-overflow-text: #18181b;
+
+  --platemap-color-gray: #9ca3af;
+  --platemap-color-orange: #fb923c;
+  --platemap-color-yellow: #facc15;
+  --platemap-color-purple: #c084fc;
+  --platemap-color-cyan: #22d3ee;
+  --platemap-color-green: #4ade80;
+  --platemap-color-blue: #60a5fa;
+  --platemap-color-red: #f87171;
+
+  --platemap-stack-depth: 1.5rem;
+  --platemap-stack-offset-x: clamp(4.5rem, 7vw, 7rem);
+  --platemap-stack-offset-y: clamp(2.25rem, 3.5vw, 3.25rem);
+
+  box-sizing: border-box;
+  color: var(--platemap-plate-foreground);
+  font-size: var(--platemap-font-size);
+}
+
+.platemap *,
+.platemap *::before,
+.platemap *::after {
+  box-sizing: border-box;
+}
+
+:where(.dark, [data-theme="dark"]) .platemap,
+.platemap:where(.dark, [data-theme="dark"]) {
+  --platemap-plate-background: #18181b;
+  --platemap-plate-foreground: #e4e4e7;
+  --platemap-header-text: #e4e4e7;
+  --platemap-header-border: #a1a1aa;
+  --platemap-header-hover: #3f3f46;
+  --platemap-header-selected: #52525b;
+
+  --platemap-well-background: #27272a;
+  --platemap-well-border: #a1a1aa;
+  --platemap-well-foreground: #d4d4d8;
+  --platemap-well-excluded: #3f3f46;
+
+  --platemap-selection-background: #52525b;
+  --platemap-selection-ring: #fafafa;
+  --platemap-preview-background: #3f3f46;
+  --platemap-focus-ring: #60a5fa;
+
+  --platemap-control-background: #18181b;
+  --platemap-control-border: #3f3f46;
+  --platemap-control-text: #f4f4f5;
+  --platemap-control-active: #27272a;
+  --platemap-control-destructive: #f87171;
+  --platemap-control-focus: #fafafa;
+
+  --platemap-overflow-background: #000000;
+  --platemap-overflow-text: #fafafa;
+}
+
+/* Plate grid ------------------------------------------------------------ */
+
+.platemap-plate {
+  display: grid;
+  gap: var(--platemap-gap);
+  grid-template-columns: repeat(var(--platemap-cols), minmax(0, 1fr));
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.platemap-plate[data-headers] {
+  grid-template-columns: max-content repeat(
+      var(--platemap-cols),
+      minmax(0, 1fr)
+    );
+}
+
+.platemap-plate[data-plate-size="384"],
+.platemap-plate[data-plate-size="1536"] {
+  --platemap-gap: 0.125rem;
+}
+
+.platemap-row {
+  display: contents;
+}
+
+.platemap-corner,
+.platemap-header {
+  align-items: center;
+  color: var(--platemap-header-text);
+  display: flex;
+  justify-content: center;
+  line-height: 1;
+  min-width: 0;
+}
+
+.platemap-col-header {
+  align-items: end;
+  border-bottom: 1px solid var(--platemap-header-border);
+  padding-bottom: 0.25rem;
+}
+
+.platemap-row-header {
+  border-right: 1px solid var(--platemap-header-border);
+  justify-content: end;
+  padding-inline: 0.25rem 0.375rem;
+}
+
+.platemap-plate[data-plate-size="384"] .platemap-header,
+.platemap-plate[data-plate-size="1536"] .platemap-header {
+  font-size: 0.625rem;
+}
+
+.platemap-plate[data-plate-size="1536"] .platemap-col-header {
+  font-size: 0.5rem;
+}
+
+.platemap-plate[data-interactive] .platemap-corner,
+.platemap-plate[data-interactive] .platemap-header {
+  cursor: pointer;
+}
+
+.platemap-plate[data-interactive] .platemap-header:hover,
+.platemap-plate[data-interactive] .platemap-corner:hover {
+  background: var(--platemap-header-hover);
+}
+
+.platemap-header[data-selected] {
+  background: var(--platemap-header-selected);
+  font-weight: 700;
+}
+
+.platemap-cell {
+  aspect-ratio: 1;
+  border-radius: 9999px;
+  display: grid;
+  min-width: 0;
+  padding: 1px;
+  position: relative;
+}
+
+.platemap-plate[data-interactive] .platemap-cell:not([data-excluded]) {
+  cursor: pointer;
+}
+
+.platemap-cell[data-preview] {
+  background: var(--platemap-preview-background);
+}
+
+.platemap-cell[data-selected] {
+  background: var(--platemap-selection-background);
+}
+
+.platemap-well {
+  align-items: center;
+  background: var(--platemap-well-fill, var(--platemap-well-background));
+  border: 1px solid var(--platemap-well-border);
+  border-radius: 9999px;
+  color: var(--platemap-well-text, var(--platemap-well-foreground));
+  display: flex;
+  justify-content: center;
+  overflow: hidden;
+  position: relative;
+  transition: transform 120ms ease;
+}
+
+/* A dark ring so selection meets 3:1 non-text contrast without relying on the
+   background tint alone. */
+.platemap-cell[data-selected] .platemap-well {
+  box-shadow: 0 0 0 2px var(--platemap-selection-ring);
+}
+
+.platemap-cell[data-excluded] .platemap-well {
+  background: repeating-linear-gradient(
+    135deg,
+    var(--platemap-well-excluded) 0 3px,
+    var(--platemap-well-background) 3px 6px
+  );
+  border-style: dashed;
+  color: var(--platemap-well-foreground);
+}
+
+.platemap-plate[data-interactive]
+  .platemap-cell:not([data-excluded]):hover
+  .platemap-well {
+  transform: scale(1.08);
+}
+
+.platemap-cell:focus-visible,
+.platemap-corner:focus-visible,
+.platemap-header:focus-visible {
+  outline: 2px solid var(--platemap-focus-ring);
+  outline-offset: 2px;
+  z-index: 1;
+}
+
+.platemap-well-label {
+  font-size: 0.75em;
+  line-height: 1;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.platemap-plate[data-plate-size="24"] .platemap-well-label {
+  font-size: 1.5em;
+}
+
+.platemap-plate[data-plate-size="48"] .platemap-well-label {
+  font-size: 1.125em;
+}
+
+.platemap-plate[data-plate-size="384"] .platemap-well-label,
+.platemap-plate[data-plate-size="1536"] .platemap-well-label {
+  display: none;
+}
+
+.platemap-well-overflow {
+  background: var(--platemap-overflow-background);
+  border-radius: 9999px;
+  bottom: 0;
+  color: var(--platemap-overflow-text);
+  font-size: 0.6em;
+  font-weight: 700;
+  line-height: 1;
+  padding: 0.1em 0.25em;
+  position: absolute;
+  right: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .platemap-well,
+  .platemap-layers-plane {
+    transition: none;
+  }
+}
+
+/* Layers view ----------------------------------------------------------- */
+
+.platemap-layers-stack {
+  isolation: isolate;
+  min-height: clamp(38rem, 62vw, 56rem);
+  overflow: hidden;
+  padding: 4rem 4%;
+  perspective: 110rem;
+  perspective-origin: 50% 45%;
+  position: relative;
+  transform-style: preserve-3d;
+}
+
+.platemap-layers-plane {
+  cursor: pointer;
+  filter: saturate(calc(1 - var(--platemap-layer-distance) * 0.04));
+  left: 8%;
+  opacity: calc(1 - var(--platemap-layer-distance) * 0.06);
+  position: absolute;
+  top: 34%;
+  transform: translate3d(
+      calc(var(--platemap-layer-position) * var(--platemap-stack-offset-x)),
+      calc(
+        var(--platemap-layer-position) *
+        -1 *
+        var(--platemap-stack-offset-y)
+      ),
+      calc(var(--platemap-layer-distance) * -1 * var(--platemap-stack-depth))
+    )
+    rotateX(3deg) rotateY(-6deg) rotateZ(-0.75deg);
+  transform-origin: center;
+  transform-style: preserve-3d;
+  transition:
+    transform 240ms ease,
+    opacity 240ms ease,
+    filter 240ms ease;
+  width: 56%;
+  z-index: var(--platemap-layer-z);
+}
+
+.platemap-layers-plane[data-active] {
+  filter: none;
+  opacity: 1;
+  z-index: calc(var(--platemap-layer-count) + 1);
+}
+
+.platemap-layers-plane .platemap-plate {
+  background: var(--platemap-plate-background);
+  border: 1px solid var(--platemap-plate-foreground);
+  border-radius: 0.75rem;
+  box-shadow:
+    0 1.5rem 3.5rem rgb(0 0 0 / 16%),
+    0 0.35rem 1rem rgb(0 0 0 / 12%);
+  padding: 1rem;
+}
+
+.platemap-layers-plane[data-active] .platemap-plate {
+  outline: 3px solid var(--platemap-control-focus);
+  outline-offset: 3px;
+}
+
+.platemap-plane-label {
+  background: var(--platemap-control-background);
+  border: 1px solid var(--platemap-control-border);
+  border-radius: 0.375rem;
+  color: var(--platemap-control-text);
+  cursor: pointer;
+  display: inline-block;
+  font: inherit;
+  font-weight: 700;
+  margin-bottom: 0.5rem;
+  padding: 0.25rem 0.5rem;
+  position: relative;
+  z-index: 1;
+}
+
+.platemap-plane-label:focus-visible {
+  outline: 3px solid var(--platemap-control-focus);
+  outline-offset: 2px;
+}
+
+/* Controls -------------------------------------------------------------- */
+
+.platemap-controls {
+  background: var(--platemap-control-background);
+  border: 1px solid var(--platemap-control-border);
+  border-radius: 0.75rem;
+  color: var(--platemap-control-text);
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: minmax(16rem, 2fr) repeat(2, minmax(10rem, 1fr));
+  padding: 1rem;
+}
+
+.platemap-controls-section {
+  align-content: start;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.platemap-controls-section h2 {
+  flex-basis: 100%;
+  font-size: 1em;
+  font-weight: 700;
+  margin: 0;
+}
+
+.platemap-layer-list {
+  flex-basis: 100%;
+}
+
+.platemap-controls button,
+.platemap-controls input:not([type="range"]) {
+  background: var(--platemap-control-background);
+  border: 1px solid var(--platemap-control-border);
+  border-radius: 0.375rem;
+  color: inherit;
+  font: inherit;
+  padding: 0.35rem 0.55rem;
+}
+
+.platemap-controls button {
+  cursor: pointer;
+}
+
+.platemap-controls button:focus-visible,
+.platemap-controls input:focus-visible {
+  outline: 2px solid var(--platemap-control-focus);
+  outline-offset: 2px;
+}
+
+.platemap-controls button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.platemap-layer-row {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-block: 0.25rem;
+  padding: 0.25rem;
+}
+
+.platemap-layer-row[data-active="true"] {
+  background: var(--platemap-control-active);
+  border-radius: 0.5rem;
+}
+
+.platemap-layer-row > button:first-child {
+  flex: 1;
+  font-weight: 600;
+  text-align: left;
+}
+
+.platemap-delete-confirm,
+.platemap-import-confirm {
+  border: 1px solid var(--platemap-control-destructive);
+  border-radius: 0.375rem;
+  color: var(--platemap-control-destructive);
+  padding: 0.5rem;
+}
+
+.platemap-controls [role="alert"] {
+  color: var(--platemap-control-destructive);
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.platemap-layer-navigation {
+  align-items: center;
+  display: grid;
+  flex-basis: 100%;
+  gap: 0.5rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.platemap-layer-position {
+  font-weight: 700;
+  grid-column: 1 / -1;
+  grid-row: 1;
+  text-align: center;
+}
+
+.platemap-layer-navigation > button:first-child {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+.platemap-layer-navigation > button:last-child {
+  grid-column: 2;
+  grid-row: 2;
+}
+
+.platemap-navigation-hint {
+  flex-basis: 100%;
+  font-size: 0.75rem;
+  opacity: 0.7;
+}
+
+@media (max-width: 900px) {
+  .platemap-controls {
+    grid-template-columns: 1fr;
+  }
+}

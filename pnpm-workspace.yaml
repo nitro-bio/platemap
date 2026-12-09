@@ -1,5 +1,6 @@
 packages:
   - "."
+  - "e2e/react18"
 
 allowBuilds:
   "@parcel/watcher@2.6.0": true

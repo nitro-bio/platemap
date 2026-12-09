@@ -1,4 +1,5 @@
-node_modules/
-/.DS_Store
-/dist/
-/.vite-cache/
+/dist
+node_modules
+.vite-cache
+.packed-test
+e2e/test-results

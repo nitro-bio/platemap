@@ -1,18 +1,18 @@
 import { describe, expect, test } from "vitest";
-import { BLUE_STYLE, ORANGE_STYLE, type PlateSize } from "./schemas";
+import type { PlateSize, WellAnnotation } from "./schemas";
 import {
   columnsToWells,
-  csvCellToIndex,
   excelCellToIndex,
   getEdgeWells,
+  getExcelLabelForWells,
   getRowLabel,
   indexToExcelCell,
   plateSizeToRowsCols,
   randomizeWellAnnotations,
   rangeToWells,
+  remapWell,
+  remapWells,
   rowsToWells,
-  wellAnnotationsToCSV,
-  wellAnnotationsToList,
 } from "./utils";
 
 const plateSizes: PlateSize[] = [24, 48, 96, 384, 1536];
@@ -31,7 +31,7 @@ describe("plate coordinates", () => {
 
   test("accepts lowercase and multi-letter rows but rejects partial input", () => {
     expect(excelCellToIndex(" af48 ", 1536)).toBe(1535);
-    expect(csvCellToIndex("AA1", 1536)).toBe(1248);
+    expect(excelCellToIndex("AA1", 1536)).toBe(1248);
     expect(() => excelCellToIndex("A1 trailing", 96)).toThrow(
       "Invalid cell reference",
     );
@@ -81,9 +81,9 @@ describe("row, column, and edge helpers", () => {
 
 describe("annotation randomization", () => {
   test("uses one deterministic mapping for shared wells", () => {
-    const annotations = [
-      { id: "1", wells: [1, 2, 3], label: "A", annotationStyle: ORANGE_STYLE },
-      { id: "2", wells: [2, 3, 4], label: "B", annotationStyle: BLUE_STYLE },
+    const annotations: WellAnnotation[] = [
+      { id: "1", wells: [1, 2, 3], label: "A", color: "orange" },
+      { id: "2", wells: [2, 3, 4], label: "B", color: "blue" },
     ];
     const result = randomizeWellAnnotations({
       plateSize: 96,
@@ -107,36 +107,33 @@ describe("annotation randomization", () => {
         plateSize: 24,
         excludedWells: [],
         wellAnnotations: [
-          { id: "1", wells: [24], label: "bad", annotationStyle: BLUE_STYLE },
+          { id: "1", wells: [24], label: "bad", color: "blue" },
         ],
       }),
     ).toThrow("outside the plate");
   });
 });
 
-describe("exports", () => {
-  const annotations = [
-    {
-      id: "1",
-      wells: [0],
-      label: 'Control, "primary"',
-      annotationStyle: BLUE_STYLE,
-      metadata: { concentration: "5,000", active: true },
-    },
-  ];
+describe("well labels", () => {
+  test("never joins a run across the end of a row", () => {
+    // 96-well plate: index 10, 11 are A11, A12; 12, 13 are B1, B2.
+    expect(getExcelLabelForWells([10, 11, 12, 13], 96)).toBe("A11:A12, B1:B2");
+    expect(getExcelLabelForWells([0, 1, 2, 5], 96)).toBe("A1:A3, A6");
+    expect(getExcelLabelForWells([], 96)).toBe("");
+  });
+});
 
-  test("preserves typed metadata in well-wise rows", () => {
-    expect(wellAnnotationsToList(annotations, 24)[0]).toMatchObject({
-      Well: "A1",
-      Annotations: 'Control, "primary"',
-      concentration: "5,000",
-      active: true,
-    });
+describe("plate resizing", () => {
+  test("keeps each well at its row and column", () => {
+    // B1 is index 12 on a 96-well plate and index 24 on a 384-well plate.
+    expect(remapWell(12, 96, 384)).toBe(24);
+    expect(remapWell(24, 384, 96)).toBe(12);
+    expect(indexToExcelCell(remapWell(95, 96, 384) as number, 384)).toBe("H12");
   });
 
-  test("quotes commas and quotes in CSV", () => {
-    expect(wellAnnotationsToCSV(annotations, 24)).toContain(
-      '"Control, ""primary"" (concentration: 5,000; active: true)"',
-    );
+  test("drops wells that do not exist on the smaller plate", () => {
+    // A12 (index 11) has no column 12 on a 24-well (4x6) plate.
+    expect(remapWell(11, 96, 24)).toBeNull();
+    expect(remapWells([0, 11, 13], 96, 24)).toEqual([0, 7]);
   });
 });

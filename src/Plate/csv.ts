@@ -1,13 +1,13 @@
 import {
-  ANNOTATION_STYLES,
+  ANNOTATION_COLORS,
   type AnnotationMetadata,
+  normalizeAnnotationColor,
   type PlateLayer,
   type PlateSize,
   type WellAnnotation,
 } from "./schemas";
 import { excelCellToIndex, indexToExcelCell } from "./utils";
 import {
-  annotationStyleForColor,
   defaultGenerateId,
   type GenerateId,
   generateValidId,
@@ -19,6 +19,21 @@ const RESERVED_HEADERS = new Set([
   "Annotation Key",
   "Color",
 ]);
+/**
+ * Metadata columns whose names would collide with a reserved header (or
+ * already start with this prefix) are written as `Metadata: <key>`.
+ */
+const METADATA_PREFIX = "Metadata: ";
+
+const metadataKeyToHeader = (key: string): string =>
+  RESERVED_HEADERS.has(key) || key.startsWith(METADATA_PREFIX)
+    ? `${METADATA_PREFIX}${key}`
+    : key;
+
+const headerToMetadataKey = (header: string): string =>
+  header.startsWith(METADATA_PREFIX)
+    ? header.slice(METADATA_PREFIX.length)
+    : header;
 
 function parseCSVRows(csv: string): string[][] {
   const rows: string[][] = [];
@@ -59,12 +74,17 @@ function parseCSVRows(csv: string): string[][] {
   return rows;
 }
 
+/**
+ * Convert a cell to a number or boolean only when the text is exactly how that
+ * value is written back out, so values like "007", "1.50" or "TRUE" stay
+ * strings and survive an export/import round trip unchanged.
+ */
 function inferMetadataValue(value: string): string | number | boolean {
-  const trimmed = value.trim();
-  if (/^(true|false)$/i.test(trimmed)) return trimmed.toLowerCase() === "true";
-  if (/^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(trimmed)) {
-    const number = Number(trimmed);
-    if (Number.isFinite(number)) return number;
+  if (value === "true") return true;
+  if (value === "false") return false;
+  if (value.trim() === value && value !== "") {
+    const number = Number(value);
+    if (Number.isFinite(number) && String(number) === value) return number;
   }
   return value;
 }
@@ -100,7 +120,7 @@ export function parseLayerCSV<
   type Group = {
     id: string;
     label: string;
-    color: string | null;
+    color: WellAnnotation["color"] | null;
     metadata: AnnotationMetadata;
     wells: Set<number>;
     firstRow: number;
@@ -114,52 +134,56 @@ export function parseLayerCSV<
     const get = (header: string) => values[headerIndex.get(header) ?? -1] ?? "";
     const wellText = get("Well").trim();
     const label = get("Annotation").trim();
-    if (!wellText) throw new Error(`CSV row ${rowNumber}, Well is required`);
     if (!label) throw new Error(`CSV row ${rowNumber}, Annotation is required`);
-    let well: number | null;
-    try {
-      well = excelCellToIndex(wellText, options.plateSize);
-    } catch {
-      throw new Error(
-        `CSV row ${rowNumber}, Well contains invalid coordinate ${wellText}`,
-      );
+    // An empty Well declares an annotation that has no wells yet.
+    let well: number | null = null;
+    if (wellText) {
+      try {
+        well = excelCellToIndex(wellText, options.plateSize);
+      } catch {
+        throw new Error(
+          `CSV row ${rowNumber}, Well contains invalid coordinate ${wellText}`,
+        );
+      }
+      if (well === null)
+        throw new Error(
+          `CSV row ${rowNumber}, Well ${wellText} is outside the plate`,
+        );
     }
-    if (well === null)
-      throw new Error(
-        `CSV row ${rowNumber}, Well ${wellText} is outside the plate`,
-      );
     const colorText = get("Color").trim();
-    if (colorText && !annotationStyleForColor(colorText)) {
+    const color = colorText ? normalizeAnnotationColor(colorText) : null;
+    if (colorText && !color) {
       throw new Error(`CSV row ${rowNumber}, Color ${colorText} is invalid`);
     }
     const metadata: AnnotationMetadata = {};
     for (const header of metadataHeaders) {
       const value = get(header);
-      if (value !== "") metadata[header] = inferMetadataValue(value);
+      if (value !== "")
+        metadata[headerToMetadataKey(header)] = inferMetadataValue(value);
     }
     const explicitKey = get("Annotation Key").trim();
     const groupKey = explicitKey
       ? `key:${explicitKey}`
-      : `implicit:${label}\u0000${colorText}\u0000${stableMetadata(metadata)}`;
+      : `implicit:${label}\u0000${color ?? ""}\u0000${stableMetadata(metadata)}`;
     const existing = groups.get(groupKey);
     if (existing) {
       if (
         existing.label !== label ||
-        existing.color !== (colorText || null) ||
+        existing.color !== color ||
         stableMetadata(existing.metadata) !== stableMetadata(metadata)
       ) {
         throw new Error(
           `CSV row ${rowNumber} conflicts with Annotation Key ${explicitKey}`,
         );
       }
-      existing.wells.add(well);
+      if (well !== null) existing.wells.add(well);
     } else {
       groups.set(groupKey, {
         id: generateValidId(generateId),
         label,
-        color: colorText || null,
+        color,
         metadata,
-        wells: new Set([well]),
+        wells: new Set(well === null ? [] : [well]),
         firstRow: rowNumber,
       });
     }
@@ -168,24 +192,15 @@ export function parseLayerCSV<
   let omittedColorIndex = 0;
   return [...groups.values()]
     .sort((left, right) => left.firstRow - right.firstRow)
-    .map((group) => {
-      const explicitStyle = group.color
-        ? annotationStyleForColor(group.color)
-        : null;
-      if (group.color && !explicitStyle) {
-        throw new Error(`CSV contains invalid color ${group.color}`);
-      }
-      const annotationStyle =
-        explicitStyle ??
-        ANNOTATION_STYLES[omittedColorIndex++ % ANNOTATION_STYLES.length];
-      return {
-        id: group.id,
-        label: group.label,
-        wells: [...group.wells],
-        annotationStyle,
-        metadata: group.metadata,
-      };
-    }) as WellAnnotation<WellMetaT>[];
+    .map((group) => ({
+      id: group.id,
+      label: group.label,
+      wells: [...group.wells],
+      color:
+        group.color ??
+        ANNOTATION_COLORS[omittedColorIndex++ % ANNOTATION_COLORS.length],
+      metadata: group.metadata,
+    })) as WellAnnotation<WellMetaT>[];
 }
 
 function csvCell(value: unknown): string {
@@ -200,7 +215,7 @@ export function layerToCSV<
   plateSize: PlateSize,
 ): string {
   const annotations = Array.isArray(layer) ? layer : layer.annotations;
-  const metadataHeaders = [
+  const metadataKeys = [
     ...new Set(
       annotations.flatMap((annotation) =>
         Object.keys(annotation.metadata ?? {}),
@@ -208,17 +223,25 @@ export function layerToCSV<
     ),
   ];
   const rows: unknown[][] = [
-    ["Well", "Annotation", "Annotation Key", "Color", ...metadataHeaders],
+    [
+      "Well",
+      "Annotation",
+      "Annotation Key",
+      "Color",
+      ...metadataKeys.map(metadataKeyToHeader),
+    ],
   ];
   for (const annotation of annotations) {
+    const row = (well: string) => [
+      well,
+      annotation.label,
+      annotation.id,
+      annotation.color,
+      ...metadataKeys.map((key) => annotation.metadata?.[key] ?? ""),
+    ];
+    if (annotation.wells.length === 0) rows.push(row(""));
     for (const well of annotation.wells) {
-      rows.push([
-        indexToExcelCell(well, plateSize),
-        annotation.label,
-        annotation.id,
-        annotation.annotationStyle.color,
-        ...metadataHeaders.map((header) => annotation.metadata?.[header] ?? ""),
-      ]);
+      rows.push(row(indexToExcelCell(well, plateSize)));
     }
   }
   return rows.map((row) => row.map(csvCell).join(",")).join("\n");
