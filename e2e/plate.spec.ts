@@ -84,6 +84,19 @@ for (const major of [18, 19]) {
       expect(Number.parseFloat(headingSize)).toBeGreaterThan(20);
     });
 
+    test("tokens can be overridden on an ancestor", async ({ page }) => {
+      await page.evaluate(() =>
+        document.body.style.setProperty(
+          "--platemap-well-background",
+          "rgb(1, 2, 3)",
+        ),
+      );
+      await expect(page.locator('[data-well="1"] .platemap-well')).toHaveCSS(
+        "background-color",
+        "rgb(1, 2, 3)",
+      );
+    });
+
     test("dark mode keeps selected wells readable", async ({ page }) => {
       await page.getByRole("gridcell", { name: "A2" }).click();
       await page.locator("#theme").click();

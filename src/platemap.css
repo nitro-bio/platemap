@@ -1,15 +1,16 @@
 /*
  * @nitro-bio/platemap styles.
  *
- * Everything is scoped to `.platemap` roots: no global resets, no element
- * selectors outside the component, and all tokens are `--platemap-*` custom
- * properties you can override on `.platemap` or any ancestor.
+ * Rules only style elements inside `.platemap` roots: no global resets and no
+ * element selectors outside the component. Default `--platemap-*` tokens are
+ * declared with zero specificity on the root, so you can override them on
+ * `:root`, `.platemap` or any ancestor.
  *
- * Dark mode applies under `.dark` or `[data-theme="dark"]` on any ancestor
+ * Dark values apply under `.dark` or `[data-theme="dark"]` on any ancestor
  * (or on the `.platemap` element itself).
  */
 
-.platemap {
+:where(:root) {
   --platemap-font-size: 0.875rem;
   --platemap-gap: 0.375rem;
 
@@ -52,7 +53,9 @@
   --platemap-stack-depth: 1.5rem;
   --platemap-stack-offset-x: clamp(4.5rem, 7vw, 7rem);
   --platemap-stack-offset-y: clamp(2.25rem, 3.5vw, 3.25rem);
+}
 
+.platemap {
   box-sizing: border-box;
   color: var(--platemap-plate-foreground);
   font-size: var(--platemap-font-size);
@@ -64,8 +67,7 @@
   box-sizing: border-box;
 }
 
-:where(.dark, [data-theme="dark"]) .platemap,
-.platemap:where(.dark, [data-theme="dark"]) {
+:where(.dark, [data-theme="dark"]) {
   --platemap-plate-background: #18181b;
   --platemap-plate-foreground: #e4e4e7;
   --platemap-header-text: #e4e4e7;
