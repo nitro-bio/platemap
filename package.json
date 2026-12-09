@@ -4,8 +4,16 @@
   "private": false,
   "version": "2.0.3",
   "description": "Accessible React plate-layout primitives",
-  "license": "GPL-3.0-or-later",
+  "license": "MIT",
   "author": "Nishant Jha",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nitro-bio/platemap.git"
+  },
+  "homepage": "https://docs.nitro.bio/Platemap",
+  "bugs": {
+    "url": "https://github.com/nitro-bio/platemap/issues"
+  },
   "keywords": [
     "react",
     "laboratory",
@@ -63,5 +71,6 @@
       "import": "./dist/nitro-platemap.es.js"
     },
     "./dist/nitro-platemap.css": "./dist/nitro-platemap.css"
-  }
+  },
+  "packageManager": "pnpm@11.9.0"
 }

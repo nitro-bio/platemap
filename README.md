@@ -80,4 +80,4 @@ Tidy CSV imports require `Well` and `Annotation` columns. `Annotation Key` and `
 
 ## License
 
-[GPL-3.0-or-later](LICENSE)
+[MIT](LICENSE). Versions 3.0.0 and later are MIT licensed; earlier releases (1.0.0–2.0.3) keep the license they shipped with.
