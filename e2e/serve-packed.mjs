@@ -4,7 +4,10 @@ import { createServer } from "node:http";
 import { dirname, extname, join, normalize, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), "../.packed-test/dist");
+const root = resolve(
+  dirname(fileURLToPath(import.meta.url)),
+  "../.packed-test/dist",
+);
 const types = {
   ".html": "text/html",
   ".js": "text/javascript",
@@ -17,7 +20,8 @@ createServer((request, response) => {
     response.writeHead(403).end();
     return;
   }
-  if (existsSync(path) && statSync(path).isDirectory()) path = join(path, "index.html");
+  if (existsSync(path) && statSync(path).isDirectory())
+    path = join(path, "index.html");
   if (!existsSync(path)) {
     response.writeHead(404).end();
     return;

@@ -19,11 +19,15 @@ await rm(output, { recursive: true, force: true });
 await mkdir(packagePath, { recursive: true });
 
 const [packed] = JSON.parse(
-  execFileSync("npm", ["pack", "--ignore-scripts", "--json", "--pack-destination", output], {
-    cwd: root,
-    encoding: "utf8",
-    env: { ...process.env, NPM_CONFIG_CACHE: join(output, "npm-cache") },
-  }),
+  execFileSync(
+    "npm",
+    ["pack", "--ignore-scripts", "--json", "--pack-destination", output],
+    {
+      cwd: root,
+      encoding: "utf8",
+      env: { ...process.env, NPM_CONFIG_CACHE: join(output, "npm-cache") },
+    },
+  ),
 );
 const tarball = join(output, packed.filename);
 console.log(`Packed ${packed.filename} (${packed.files.length} files)`);
@@ -31,14 +35,24 @@ const unexpected = packed.files
   .map((file) => file.path)
   .filter(
     (path) =>
-      !["package.json", "README.md", "LICENSE", "CHANGELOG.md"].includes(path) &&
-      !path.startsWith("dist/"),
+      !["package.json", "README.md", "LICENSE", "CHANGELOG.md"].includes(
+        path,
+      ) && !path.startsWith("dist/"),
   );
 if (unexpected.length) throw new Error(`Unexpected files: ${unexpected}`);
 
-execFileSync("tar", ["-xzf", tarball, "--strip-components=1", "-C", packagePath]);
+execFileSync("tar", [
+  "-xzf",
+  tarball,
+  "--strip-components=1",
+  "-C",
+  packagePath,
+]);
 for (const file of ["consumer.tsx", "index.html", "host.css"]) {
-  await cp(join(root, "e2e", file), join(fixture, file === "consumer.tsx" ? "main.tsx" : file));
+  await cp(
+    join(root, "e2e", file),
+    join(fixture, file === "consumer.tsx" ? "main.tsx" : file),
+  );
 }
 await writeFile(
   join(fixture, "package.json"),

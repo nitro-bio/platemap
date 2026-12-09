@@ -26,9 +26,16 @@ const App = () => {
     <main>
       <output id="react-version">{version}</output>
       <output id="selection">
-        {[...(plateState.selection?.wells ?? [])].sort((a, b) => a - b).join(",")}
+        {[...(plateState.selection?.wells ?? [])]
+          .sort((a, b) => a - b)
+          .join(",")}
       </output>
-      <button type="button" id="undo" disabled={!history.canUndo} onClick={history.undo}>
+      <button
+        type="button"
+        id="undo"
+        disabled={!history.canUndo}
+        onClick={history.undo}
+      >
         Undo
       </button>
       <button

@@ -251,17 +251,24 @@
   display: none;
 }
 
+/* Fourth segment of a well with five or more annotations. */
 .platemap-well-overflow {
-  background: var(--platemap-overflow-background);
-  border-radius: 9999px;
-  bottom: 0;
+  align-items: center;
   color: var(--platemap-overflow-text);
-  font-size: 0.6em;
+  display: flex;
+  font-size: 0.55em;
   font-weight: 700;
+  inset-block: 0;
+  justify-content: center;
   line-height: 1;
-  padding: 0.1em 0.25em;
   position: absolute;
   right: 0;
+  width: 25%;
+}
+
+.platemap-plate[data-plate-size="384"] .platemap-well-overflow,
+.platemap-plate[data-plate-size="1536"] .platemap-well-overflow {
+  display: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

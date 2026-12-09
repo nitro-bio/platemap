@@ -163,7 +163,7 @@ describe("Plate grid", () => {
     expect(selectedLabels()).toEqual(["B6"]);
   });
 
-  test("draws up to four annotation colors and a +N badge", () => {
+  test("draws up to four colors, then three colors and a +N segment", () => {
     const annotations = Array.from({ length: 6 }, (_, index) => ({
       id: `a${index}`,
       label: `Group ${index}`,
@@ -182,7 +182,10 @@ describe("Plate grid", () => {
     expect(well?.style.getPropertyValue("--platemap-well-text")).toBe(
       "#FFFFFF",
     );
-    expect(well?.textContent).toBe("A1+2");
+    expect(well?.textContent).toBe("A1+3");
+    expect(well?.style.getPropertyValue("--platemap-well-fill")).toContain(
+      "var(--platemap-overflow-background) 75% 100%",
+    );
     expect(
       screen.getByRole("gridcell", {
         name: "A1, Group 0, Group 1, Group 2, Group 3, Group 4, Group 5",

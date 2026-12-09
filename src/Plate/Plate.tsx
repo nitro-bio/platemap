@@ -601,13 +601,17 @@ interface WellProps {
   annotations: WellAnnotation<Record<string, unknown>>[] | undefined;
 }
 
-const wellBackground = (colors: AnnotationColor[]): string | undefined => {
+const wellBackground = (
+  colors: AnnotationColor[],
+  overflow: boolean,
+): string | undefined => {
   if (colors.length === 0) return undefined;
-  if (colors.length === 1) return annotationColorToCSS(colors[0]);
-  const step = 100 / colors.length;
-  const stops = colors.map(
-    (color, index) =>
-      `${annotationColorToCSS(color)} ${index * step}% ${(index + 1) * step}%`,
+  if (colors.length === 1 && !overflow) return annotationColorToCSS(colors[0]);
+  const fills = colors.map(annotationColorToCSS);
+  if (overflow) fills.push("var(--platemap-overflow-background)");
+  const step = 100 / fills.length;
+  const stops = fills.map(
+    (fill, index) => `${fill} ${index * step}% ${(index + 1) * step}%`,
   );
   return `linear-gradient(90deg, ${stops.join(", ")})`;
 };
@@ -627,13 +631,16 @@ const Well = memo(function Well({
 }: WellProps) {
   const label = indexToExcelCell(well, plateSize);
   const shown = excluded ? [] : (annotations ?? []);
-  const segments = shown.slice(0, MAX_WELL_SEGMENTS);
-  const overflow = shown.length - segments.length;
+  // Up to four colors; from five on, three colors and a "+N" segment.
+  const hasOverflow = shown.length > MAX_WELL_SEGMENTS;
+  const visible = hasOverflow ? shown.slice(0, MAX_WELL_SEGMENTS - 1) : shown;
+  const overflow = shown.length - visible.length;
   const background = wellBackground(
-    segments.map((annotation) => annotation.color),
+    visible.map((annotation) => annotation.color),
+    hasOverflow,
   );
-  const textColor = segments.length
-    ? annotationTextColor(segments[0].color)
+  const textColor = visible.length
+    ? annotationTextColor(visible[0].color)
     : undefined;
   const accessibleLabel = decorative
     ? undefined
@@ -676,7 +683,7 @@ const Well = memo(function Well({
         <span className="platemap-well-label" aria-hidden="true">
           {label}
         </span>
-        {overflow > 0 && (
+        {hasOverflow && (
           <span className="platemap-well-overflow" aria-hidden="true">
             +{overflow}
           </span>

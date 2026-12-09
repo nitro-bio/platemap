@@ -45,9 +45,13 @@ for (const major of [18, 19]) {
 
     test("shift+click adds a well exactly once", async ({ page }) => {
       await page.getByRole("gridcell", { name: "A2" }).click();
-      await page.getByRole("gridcell", { name: "A3" }).click({ modifiers: ["Shift"] });
+      await page
+        .getByRole("gridcell", { name: "A3" })
+        .click({ modifiers: ["Shift"] });
       await expect(selection(page)).toHaveText("1,2");
-      await page.getByRole("gridcell", { name: "A3" }).click({ modifiers: ["Shift"] });
+      await page
+        .getByRole("gridcell", { name: "A3" })
+        .click({ modifiers: ["Shift"] });
       await expect(selection(page)).toHaveText("1");
     });
 
@@ -59,9 +63,13 @@ for (const major of [18, 19]) {
       await page.keyboard.press("Escape");
       await expect(selection(page)).toHaveText("");
       await page.locator("#exclude").click();
-      await expect(page.getByRole("gridcell", { name: "H12, excluded" })).toBeVisible();
+      await expect(
+        page.getByRole("gridcell", { name: "H12, excluded" }),
+      ).toBeVisible();
       await page.locator("#undo").click();
-      await expect(page.getByRole("gridcell", { name: "H12", exact: true })).toBeVisible();
+      await expect(
+        page.getByRole("gridcell", { name: "H12", exact: true }),
+      ).toBeVisible();
     });
 
     test("styles stay inside the component", async ({ page }) => {
@@ -83,7 +91,9 @@ for (const major of [18, 19]) {
       const background = await well.evaluate(
         (element) => getComputedStyle(element).backgroundColor,
       );
-      const color = await well.evaluate((element) => getComputedStyle(element).color);
+      const color = await well.evaluate(
+        (element) => getComputedStyle(element).color,
+      );
       expect(background).toBe("rgb(39, 39, 42)");
       expect(color).toBe("rgb(212, 212, 216)");
     });

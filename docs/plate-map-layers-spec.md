@@ -2,10 +2,17 @@
 
 ## Status
 
-- Target release: `@nitro-bio/platemap` 2.0.0
-- Implementation branch: `codex/plate-map-layers`
-- Base branch: `codex/modernization-v2`
-- Status: ready for implementation
+- Introduced in `@nitro-bio/platemap` 2.0.0; updated for 3.0.0
+- Status: implemented
+
+### Changes in 3.0
+
+- Annotations store `color` directly instead of `annotationStyle: { id, color }`, and the durable document is `schemaVersion: 2`. Version 1 documents still import.
+- IDs are any non-empty, globally unique strings. They no longer need to be UUIDs.
+- Validation runs only at the boundaries: initial state, `replacePlateState` and imports. Invalid actions leave state unchanged and are reported through `onError` instead of throwing.
+- `setPlateSize` remaps wells by row and column.
+- The hook supports controlled mode and built-in undo/redo of durable state.
+- Wells are cells of an ARIA grid (see Accessibility). They are no longer buttons.
 
 ## Summary
 
@@ -78,14 +85,14 @@ export interface PlateState<
 
 ### Identity and validation invariants
 
-- Layer IDs and annotation IDs are UUIDs and globally unique across the complete plate state.
+- Layer IDs and annotation IDs are non-empty strings, globally unique across the complete plate state. Generated IDs are UUIDs.
 - A layer name must contain at least one non-whitespace character. Duplicate names are allowed.
 - Every plate has at least one layer. Deleting the final layer is disabled and rejected by the reducer.
 - `activeLayerId` always resolves to an existing layer.
 - `activeWellAnnotationId`, when non-null, resolves to an annotation in the active layer.
 - Annotation well indices, excluded wells, and selected wells must be integer indices within the current plate size.
 - Invalid initialization, replacement state, or import data fails with a descriptive validation error; it is not silently repaired.
-- `usePlateReducer` accepts an optional `generateId: () => string` for tests and non-browser environments. Its default is `crypto.randomUUID()`. Custom factories must return valid UUIDs.
+- `usePlateReducer` accepts an optional `generateId: () => string` for tests and non-browser environments. Its default is `crypto.randomUUID()`, falling back to `crypto.getRandomValues` where `randomUUID` is unavailable. Custom factories must return non-empty strings.
 
 ## Reducer and Controlled Component API
 
@@ -258,18 +265,21 @@ A3,Drug A,drug-a,blue,5,true
 - Optional reserved columns: `Annotation Key`, `Color`.
 - All other columns are annotation metadata keys.
 - `Well` uses the existing Excel-style coordinate parser and must be valid for the current plate size.
-- `Annotation Key` groups multiple rows into one annotation but is not used as its internal ID. Every imported annotation receives a fresh UUID.
+- `Annotation Key` groups multiple rows into one annotation but is not used as its internal ID. Every imported annotation receives a fresh ID.
 - When `Annotation Key` is absent, rows with the same annotation label, color, and non-empty metadata values are grouped into one annotation.
 - Conflicting labels, colors, or metadata for the same explicit key are validation errors.
 - Repeated identical well/key rows are deduplicated.
-- Omitted colors cycle through `ANNOTATION_STYLES` in first-appearance order.
+- Omitted colors cycle through `ANNOTATION_COLORS` in first-appearance order.
+- A row with an empty `Well` declares an annotation with no wells, so empty annotations survive a round trip.
+- Metadata values become numbers or booleans only when the text is exactly how that value is written back out (`5`, `true`); `007`, `1.50` and `TRUE` stay strings.
+- Metadata keys that clash with a reserved column are exported as `Metadata: <key>` and mapped back on import.
 - Invalid explicit colors are validation errors.
 - Empty metadata cells mean the metadata key is absent on that annotation.
 - Infer unquoted or quoted `true`/`false` as booleans and numeric text as numbers; keep all other values as strings.
 - Metadata remains flat and limited to `string | number | boolean | null`, matching `AnnotationMetadata`. CSV imports do not produce `null` values.
 - CSV import always creates a new layer at index `0`, makes it active, and never appends to or replaces an existing layer.
 - When imported through `PlateControls`, use the source file's base name as the initial layer name. Fall back to the next default `Layer N` when a filename is unavailable or blank.
-- CSV export includes `Annotation Key` values sufficient to preserve annotation grouping on re-import. It may use the internal UUID as the exported key, even though re-import generates a fresh UUID.
+- CSV export includes `Annotation Key` values sufficient to preserve annotation grouping on re-import. It may use the internal ID as the exported key, even though re-import generates a fresh ID.
 - Export emits the union of metadata columns across annotations and leaves cells empty where an annotation lacks a key.
 
 ## Versioned JSON
@@ -279,15 +289,15 @@ JSON is the lossless, canonical interchange format.
 ### Durable document
 
 ```ts
-interface PlateDocumentV1 {
-  schemaVersion: 1;
+interface PlateDocument {
+  schemaVersion: 2;
   plateSize: PlateSize;
   excludedWells: number[];
   layers: PlateLayer[];
 }
 ```
 
-- Persist layer order, UUIDs, names, annotations, styles, class names, and flat primitive metadata exactly.
+- Persist layer order, IDs, names, annotations, colors, and flat primitive metadata exactly.
 - Do not persist transient selection, active layer, active annotation, or view mode.
 - JSON export serializes only this durable document.
 - On current-document import, initialize `activeLayerId` to `layers[0].id`, clear selection and active annotation, and use `viewMode: "flat"`.
@@ -297,13 +307,13 @@ interface PlateDocumentV1 {
 Add `zod` as a runtime dependency and publicly export:
 
 - `plateDocumentSchema`
-- `parsePlateDocument(input): PlateDocumentV1`
+- `parsePlateDocument(input): PlateDocument`
 - `migrateLegacyPlateState(input, options?): PlateState`
 - `parsePlateState(input, options?): PlateState`
 
-`plateDocumentSchema` performs structural validation plus cross-field refinements for UUID uniqueness, non-empty layers, supported plate dimensions, valid well indices, and nonblank names. `parsePlateDocument` accepts only the current durable format and exposes Zod's structured validation errors.
+`plateDocumentSchema` performs structural validation plus cross-field refinements for ID uniqueness, non-empty layers, supported plate dimensions, valid well indices, and nonblank names. `parsePlateDocument` accepts the current durable format and upgrades version 1 documents, and exposes Zod's structured validation errors.
 
-`parsePlateState` is the convenience import entry point. It detects either a current `PlateDocumentV1` or the legacy flat v2 `PlateState`, then returns a ready-to-use v3 `PlateState`.
+`parsePlateState` is the convenience import entry point. It detects a version 2 or 1 document, or the legacy flat 1.x `PlateState`, then returns a ready-to-use `PlateState`.
 
 ### Legacy v2 migration
 
@@ -318,13 +328,16 @@ Add `zod` as a runtime dependency and publicly export:
 
 ## Accessibility
 
-- Preserve native buttons for selectable flat-view wells, row selectors, and column selectors.
+- The flat-view plate is a `role="grid"` with `aria-multiselectable`. Wells are `gridcell`s that expose selection through `aria-selected` only, and excluded wells set `aria-disabled`. Row and column selectors are `rowheader` and `columnheader` cells, and the corner cell selects every well.
+- The grid has a single tab stop (roving `tabindex`). Arrow keys move, Home/End go to the row ends (with Ctrl/Cmd, the plate corners), Shift+arrow extends a rectangle from the anchor, Space toggles, Enter selects only the focused well or header, Ctrl/Cmd+A selects all, and Escape clears.
+- Pointer selection: a click selects one well and clicking it again clears; a drag selects a rectangle; Shift, Ctrl or Cmd (or the `additiveSelection` prop) toggles instead of replacing.
 - `PlateControls` layer activation must expose a single selected/current layer semantically.
 - Reorder buttons require explicit layer-specific accessible names and correct disabled states.
 - Inline rename and delete confirmation must be keyboard operable and restore focus sensibly on completion or cancellation.
 - The view toggle exposes its current mode.
 - The layers navigator announces the active layer name and its position, wraps in both directions, and supports buttons, horizontal scrolling, and left/right arrow keys.
-- Layers layer planes are keyboard activatable even though their wells are not interactive.
+- Each layer plane is activated by its label button. The plane's plate is hidden from assistive technology, and no interactive control is nested inside another.
+- The selection state is shown with a ring that meets 3:1 non-text contrast, not with a background tint alone.
 - Layers transforms must not determine DOM reading order; reading order follows the top-to-bottom layer array.
 - Color is never the only indicator of active state, selection, errors, or destructive confirmation.
 
@@ -334,13 +347,14 @@ Add `zod` as a runtime dependency and publicly export:
 - The target worst case is eight layers at 1,536 wells in layers view.
 - Avoid repeated per-well scans across every layer during render; pre-index annotations by layer and well with memoized derived data.
 - Flat mode should render only one plate grid, regardless of layer count.
-- Layers rendering may render all planes but should avoid mounting interactive selection machinery such as one `Selecto` instance per plane.
+- Layers rendering may render all planes, but planes do not attach selection handlers. Selection uses pointer events with `elementFromPoint` hit testing, so it stays correct under CSS transforms and zoom.
+- `Well` is memoized and receives only primitive props, so a drag or focus change re-renders only the wells whose state changed.
 - Keep animation limited to transforms and opacity where possible.
 - The layers container must reserve or calculate sufficient space for exploded offsets, avoid clipping the focused layer, and remain usable at narrow widths through scaling and/or contained overflow.
 
 ## Error Handling
 
-- Reducer actions with unknown IDs, invalid target indices, blank names, duplicate UUIDs, or invalid state fail predictably and do not partially mutate state.
+- Reducer actions with unknown IDs, invalid target indices, blank names or out-of-range wells leave state unchanged and are reported through `onError` (or `console.error` when no handler is given). `replacePlateState` rejects invalid states the same way.
 - CSV/JSON parse failures preserve the existing plate state and produce actionable inline errors in `PlateControls`.
 - Import errors should identify the file type and, where possible, the CSV row/column or Zod issue path.
 - Canceling a destructive confirmation has no state effect.
@@ -355,8 +369,8 @@ Add `zod` as a runtime dependency and publicly export:
 - Active-layer replacement after deletion.
 - Stable global selection across layer switches and views.
 - Active annotation reset on layer changes.
-- Plate-size shrink pruning while retaining empty annotations.
-- State/document validation, UUID uniqueness, well ranges, and blank names.
+- Plate-size changes remap by row and column, prune positions that no longer exist, and retain empty annotations.
+- State/document validation, ID uniqueness, well ranges, and blank names.
 - Current JSON parse/export round trip.
 - Legacy v2 migration, including selection preservation and ID regeneration.
 
@@ -368,7 +382,7 @@ Add `zod` as a runtime dependency and publicly export:
 - Metadata union, blank optional values, escaping, and primitive type inference.
 - Color cycling and invalid-color errors.
 - Import creates and activates a new top layer with a filename-derived name.
-- Export/re-import preserves layer annotation content and grouping, excluding UUID identity.
+- Export/re-import preserves layer annotation content and grouping, excluding ID identity.
 
 ### Rendering and controls
 
