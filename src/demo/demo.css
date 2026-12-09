@@ -1,0 +1,132 @@
+:root {
+  color-scheme: light;
+  font-family:
+    ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --demo-border: #e4e4e7;
+  --demo-muted: #71717a;
+  --demo-surface: #ffffff;
+  --demo-text: #18181b;
+}
+
+:root.dark {
+  color-scheme: dark;
+  --demo-border: #3f3f46;
+  --demo-muted: #a1a1aa;
+  --demo-surface: #09090b;
+  --demo-text: #f4f4f5;
+}
+
+body {
+  background: var(--demo-surface);
+  color: var(--demo-text);
+  margin: 0;
+}
+
+.demo {
+  display: grid;
+  gap: 2rem;
+  margin: 0 auto;
+  max-width: 72rem;
+  padding: 2rem;
+}
+
+.demo-header p {
+  color: var(--demo-muted);
+  margin: 0.25rem 0 0;
+  max-width: 48rem;
+}
+
+.demo-eyebrow {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.demo-header h1 {
+  font-size: 1.875rem;
+  margin: 0.25rem 0 0;
+}
+
+.demo-toolbar {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.demo-toolbar button,
+.demo-toolbar select,
+.annotation-form input,
+.annotation-form select,
+.annotation-form button {
+  background: var(--demo-surface);
+  border: 1px solid var(--demo-border);
+  border-radius: 0.375rem;
+  color: inherit;
+  font: inherit;
+  min-height: 2.375rem;
+  padding: 0.4rem 0.6rem;
+}
+
+.demo-toolbar button:disabled,
+.annotation-form button:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+.demo-hint {
+  color: var(--demo-muted);
+  font-size: 0.8125rem;
+  margin-left: auto;
+}
+
+.annotation-editor {
+  align-items: end;
+  border-block: 1px solid var(--demo-border);
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: max-content 1fr;
+  padding-block: 1rem;
+}
+
+.annotation-editor h2 {
+  font-size: 1rem;
+  margin: 0;
+}
+
+.annotation-editor-heading p {
+  color: var(--demo-muted);
+  font-size: 0.8125rem;
+  margin: 0.25rem 0 0;
+}
+
+.annotation-form {
+  align-items: end;
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns:
+    minmax(10rem, 1fr) minmax(12rem, 1.5fr) minmax(7rem, 0.6fr)
+    max-content;
+}
+
+.annotation-form label {
+  display: grid;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  gap: 0.25rem;
+}
+
+.annotation-form button[type="submit"] {
+  background: var(--demo-text);
+  border-color: var(--demo-text);
+  color: var(--demo-surface);
+  font-weight: 700;
+}
+
+@media (max-width: 900px) {
+  .annotation-editor,
+  .annotation-form {
+    grid-template-columns: 1fr;
+  }
+}

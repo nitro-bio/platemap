@@ -1,4 +1,4 @@
-import { type FormEvent, useEffect, useMemo, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 
 import type {
   AnnotationColor,
@@ -6,8 +6,12 @@ import type {
   PlateActions,
   PlateState,
   WellAnnotation,
-} from "./index";
-import { ANNOTATION_STYLES } from "./index";
+} from "../index";
+import {
+  ANNOTATION_COLORS,
+  defaultGenerateId,
+  isCustomAnnotationColor,
+} from "../index";
 
 interface WellAnnotationEditorProps {
   plateState: PlateState<AnnotationMetadata>;
@@ -32,15 +36,8 @@ export const WellAnnotationEditor = ({
 
   useEffect(() => {
     setLabel(activeAnnotation?.label ?? "");
-    setColor(activeAnnotation?.annotationStyle.color ?? "blue");
+    setColor(activeAnnotation?.color ?? "blue");
   }, [activeAnnotation]);
-
-  const style = useMemo(
-    () =>
-      ANNOTATION_STYLES.find((candidate) => candidate.color === color) ??
-      ANNOTATION_STYLES[0],
-    [color],
-  );
 
   const saveAnnotation = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -55,7 +52,7 @@ export const WellAnnotationEditor = ({
           ? {
               ...annotation,
               label: trimmedLabel,
-              annotationStyle: style,
+              color,
               wells: selectedWells.length
                 ? selectedWells
                 : activeAnnotation.wells,
@@ -63,13 +60,13 @@ export const WellAnnotationEditor = ({
           : annotation,
       );
     } else {
-      annotationId = crypto.randomUUID();
+      annotationId = defaultGenerateId();
       annotations = [
         ...activeLayer.annotations,
         {
           id: annotationId,
           label: trimmedLabel,
-          annotationStyle: style,
+          color,
           wells: selectedWells,
         },
       ];
@@ -124,9 +121,12 @@ export const WellAnnotationEditor = ({
               setColor(event.target.value as AnnotationColor)
             }
           >
-            {ANNOTATION_STYLES.map((candidate) => (
-              <option key={candidate.id} value={candidate.color}>
-                {candidate.color[0].toUpperCase() + candidate.color.slice(1)}
+            {isCustomAnnotationColor(color) && (
+              <option value={color}>Custom ({color})</option>
+            )}
+            {ANNOTATION_COLORS.map((candidate) => (
+              <option key={candidate} value={candidate}>
+                {candidate[0].toUpperCase() + candidate.slice(1)}
               </option>
             ))}
           </select>

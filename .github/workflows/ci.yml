@@ -2,9 +2,8 @@ name: CI
 
 on:
   push:
-    branches: ["**"]
+    branches: [main]
   pull_request:
-    branches: ["**"]
 
 permissions:
   contents: read
@@ -14,19 +13,27 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  package-ci:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+  package:
+    runs-on: ubuntu-24.04 # Playwright 1.55 does not support 26.04
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
-        with:
-          node-version: 22.x
       - uses: pnpm/action-setup@v5
         with:
-          version: 10.33.0
+          version: 11.9.0
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
       - run: pnpm test
-      - run: pnpm build:ci
-      - run: pnpm pack --dry-run
+      - name: Install Chromium for packed consumer tests
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Build, pack and test the tarball on React 18 and 19
+        run: pnpm test:packed
+      - uses: actions/upload-artifact@v5
+        if: failure()
+        with:
+          name: playwright-results
+          path: e2e/test-results

@@ -2,11 +2,18 @@
   "type": "module",
   "name": "@nitro-bio/platemap",
   "private": false,
-  "version": "2.0.1",
-  "packageManager": "pnpm@10.33.0",
-  "description": "Accessible React plate-layout primitives",
-  "license": "GPL-3.0-or-later",
+  "version": "3.0.0",
+  "description": "Accessible React components for interactive laboratory plate maps",
+  "license": "MIT",
   "author": "Nishant Jha",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nitro-bio/platemap.git"
+  },
+  "homepage": "https://docs.nitro.bio/Platemap",
+  "bugs": {
+    "url": "https://github.com/nitro-bio/platemap/issues"
+  },
   "keywords": [
     "react",
     "laboratory",
@@ -19,22 +26,23 @@
     "lint:fix": "biome check . --write --unsafe && tsc --noEmit",
     "format": "biome format .",
     "format:fix": "biome format . --write",
-    "build": "pnpm lint && vite build && pnpm build-css && pnpm test:consumer",
-    "build:ci": "vite build && pnpm build-css && pnpm test:consumer",
-    "build-css": "tailwindcss -i ./src/index.css -o ./dist/nitro-platemap.css --minify",
+    "build": "pnpm lint && pnpm build:ci",
+    "build:ci": "vite build && node scripts/build-css.mjs && pnpm test:consumer",
     "test": "vitest run",
-    "test:consumer": "tsc -p tsconfig.consumer.json --noEmit",
     "test:watch": "vitest",
-    "prepublishOnly": "pnpm test && pnpm build && pnpm pack --dry-run"
+    "test:consumer": "tsc -p tsconfig.consumer.json --noEmit",
+    "test:packed:prepare": "pnpm build:ci && node e2e/packed-package.mjs",
+    "test:packed": "pnpm test:packed:prepare && playwright test --config e2e/playwright.config.ts",
+    "changeset": "changeset",
+    "prepack": "pnpm build:ci"
   },
   "dependencies": {
-    "react-selecto": "^1.26.3",
     "zod": "^4.4.3"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.5.4",
-    "@tailwindcss/cli": "^4.3.3",
-    "@tailwindcss/vite": "^4.3.3",
+    "@biomejs/biome": "2.5.4",
+    "@changesets/cli": "2.29.6",
+    "@playwright/test": "1.55.0",
     "@testing-library/react": "^16.3.2",
     "@types/react": "^19.2.17",
     "@types/react-dom": "^19.2.3",
@@ -48,21 +56,28 @@
     "vitest": "^4.1.10"
   },
   "peerDependencies": {
-    "react": ">=18.2.0 <20",
-    "react-dom": ">=18.2.0 <20"
+    "react": "^18.2.0 || ^19.0.0",
+    "react-dom": "^18.2.0 || ^19.0.0"
   },
   "files": [
     "dist"
   ],
-  "styles": "./dist/nitro-platemap.css",
   "main": "./dist/nitro-platemap.es.js",
   "module": "./dist/nitro-platemap.es.js",
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
-      "import": "./dist/nitro-platemap.es.js"
+      "import": "./dist/nitro-platemap.es.js",
+      "default": "./dist/nitro-platemap.es.js"
     },
-    "./dist/nitro-platemap.css": "./dist/nitro-platemap.css"
-  }
+    "./styles.css": "./dist/nitro-platemap.css",
+    "./dist/nitro-platemap.css": "./dist/nitro-platemap.css",
+    "./package.json": "./package.json"
+  },
+  "packageManager": "pnpm@11.9.0",
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "style": "./dist/nitro-platemap.css"
 }

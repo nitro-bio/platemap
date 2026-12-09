@@ -10,6 +10,7 @@ export interface PlateControlsProps<WellMetaT extends Record<string, unknown>> {
   plateActions: PlateActions<WellMetaT>;
   className?: string;
   showViewControls?: boolean;
+  showExportControls?: boolean;
 }
 
 function downloadText(contents: string, filename: string, type: string): void {
@@ -18,7 +19,8 @@ function downloadText(contents: string, filename: string, type: string): void {
   link.href = url;
   link.download = filename;
   link.click();
-  URL.revokeObjectURL(url);
+  // Revoking immediately can cancel the download in some browsers.
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 function safeFilename(name: string): string {
@@ -35,6 +37,7 @@ export const PlateControls = <WellMetaT extends Record<string, unknown>>({
   plateActions,
   className,
   showViewControls = true,
+  showExportControls = true,
 }: PlateControlsProps<WellMetaT>) => {
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState("");
@@ -49,7 +52,7 @@ export const PlateControls = <WellMetaT extends Record<string, unknown>>({
   const activeIndex = plateState.layers.findIndex(
     (layer) => layer.id === plateState.activeLayerId,
   );
-  const activeLayer = plateState.layers[activeIndex];
+  const activeLayer = plateState.layers[activeIndex] ?? plateState.layers[0];
   const activateRelativeLayer = (offset: number): void => {
     const count = plateState.layers.length;
     if (count < 2) return;
@@ -94,7 +97,7 @@ export const PlateControls = <WellMetaT extends Record<string, unknown>>({
     <section
       ref={rootRef}
       aria-label="Plate controls"
-      className={cn("platemap-controls", className)}
+      className={cn("platemap platemap-controls", className)}
     >
       <div className="platemap-controls-section">
         <h2>Layers</h2>
@@ -304,45 +307,59 @@ export const PlateControls = <WellMetaT extends Record<string, unknown>>({
           hidden
           type="file"
           accept=".csv,text/csv"
-          onChange={(event) => void readFile(event.target.files?.[0], "csv")}
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            // Reset so choosing the same file again fires another change.
+            event.target.value = "";
+            void readFile(file, "csv");
+          }}
         />
         <button type="button" onClick={() => csvInput.current?.click()}>
           Import CSV
         </button>
-        <button
-          type="button"
-          onClick={() =>
-            downloadText(
-              layerToCSV(activeLayer, plateState.plateSize),
-              `${safeFilename(activeLayer.name)}.csv`,
-              "text/csv",
-            )
-          }
-        >
-          Export active layer CSV
-        </button>
+        {showExportControls && (
+          <button
+            type="button"
+            onClick={() =>
+              downloadText(
+                layerToCSV(activeLayer, plateState.plateSize),
+                `${safeFilename(activeLayer.name)}.csv`,
+                "text/csv",
+              )
+            }
+          >
+            Export active layer CSV
+          </button>
+        )}
         <input
           ref={jsonInput}
           hidden
           type="file"
           accept=".json,application/json"
-          onChange={(event) => void readFile(event.target.files?.[0], "json")}
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            // Reset so choosing the same file again fires another change.
+            event.target.value = "";
+            void readFile(file, "json");
+          }}
         />
         <button type="button" onClick={() => jsonInput.current?.click()}>
           Import JSON
         </button>
-        <button
-          type="button"
-          onClick={() =>
-            downloadText(
-              plateDocumentToJSON(plateState),
-              "plate-map.json",
-              "application/json",
-            )
-          }
-        >
-          Export plate JSON
-        </button>
+        {showExportControls && (
+          <button
+            type="button"
+            onClick={() =>
+              downloadText(
+                plateDocumentToJSON(plateState),
+                "plate-map.json",
+                "application/json",
+              )
+            }
+          >
+            Export plate JSON
+          </button>
+        )}
         {pendingImport && (
           <div className="platemap-import-confirm">
             Replace the current plate?

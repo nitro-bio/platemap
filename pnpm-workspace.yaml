@@ -1,0 +1,7 @@
+packages:
+  - "."
+  - "e2e/react18"
+
+allowBuilds:
+  "@parcel/watcher@2.6.0": true
+  "esbuild@0.28.2": true

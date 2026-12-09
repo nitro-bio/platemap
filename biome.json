@@ -1,7 +1,15 @@
 {
   "$schema": "https://biomejs.dev/schemas/2.5.4/schema.json",
   "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
-  "files": { "includes": ["**", "!dist", "!coverage"] },
+  "files": {
+    "includes": [
+      "**",
+      "!dist",
+      "!coverage",
+      "!.packed-test",
+      "!e2e/test-results"
+    ]
+  },
   "formatter": { "enabled": true, "indentStyle": "space", "indentWidth": 2 },
   "linter": {
     "enabled": true,
@@ -17,7 +25,6 @@
     }
   },
   "assist": { "actions": { "source": { "organizeImports": "on" } } },
-  "css": { "parser": { "tailwindDirectives": true } },
   "overrides": [
     {
       "includes": ["**/*.css"],

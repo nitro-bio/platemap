@@ -1,9 +1,4 @@
-import type {
-  AnnotationMetadata,
-  PlateSize,
-  WellAnnotation,
-  WellAnnotationCSVRow,
-} from "./schemas";
+import type { AnnotationMetadata, PlateSize, WellAnnotation } from "./schemas";
 
 const PLATE_DIMENSIONS: Record<PlateSize, { rows: number; cols: number }> = {
   24: { rows: 4, cols: 6 },
@@ -67,7 +62,34 @@ export const excelCellToIndex = (
   return row * cols + column;
 };
 
-export const csvCellToIndex = excelCellToIndex;
+/**
+ * Map a well to the same row and column on a plate of another size, or null
+ * when that position does not exist on the target plate.
+ */
+export const remapWell = (
+  well: number,
+  fromSize: PlateSize,
+  toSize: PlateSize,
+): number | null => {
+  const from = plateSizeToRowsCols(fromSize);
+  const to = plateSizeToRowsCols(toSize);
+  if (!Number.isInteger(well) || well < 0 || well >= fromSize) return null;
+  const row = Math.floor(well / from.cols);
+  const column = well % from.cols;
+  if (row >= to.rows || column >= to.cols) return null;
+  return row * to.cols + column;
+};
+
+/** Remap wells by row and column, dropping those outside the target plate. */
+export const remapWells = (
+  wells: number[],
+  fromSize: PlateSize,
+  toSize: PlateSize,
+): number[] =>
+  wells.flatMap((well) => {
+    const mapped = remapWell(well, fromSize, toSize);
+    return mapped === null ? [] : [mapped];
+  });
 
 export const rowsToWells = ({
   plateSize,
@@ -199,18 +221,26 @@ export const randomizeWellAnnotations = <WellMetaT extends AnnotationMetadata>({
   }));
 };
 
+/**
+ * Compact label for a set of wells, e.g. "A1:A3, B5". Runs never cross a row
+ * boundary, so "A11:A12, B1:B2" is not collapsed into "A11:B2".
+ */
 export const getExcelLabelForWells = (
   wells: number[],
   plateSize: PlateSize,
 ): string => {
   if (wells.length === 0) return "";
+  const { cols } = plateSizeToRowsCols(plateSize);
   const sorted = [...new Set(wells)].sort((left, right) => left - right);
   const labels: string[] = [];
   let start = sorted[0];
   let previous = start;
   for (let index = 1; index <= sorted.length; index += 1) {
     const current = sorted[index];
-    if (current !== previous + 1) {
+    const continues =
+      current === previous + 1 &&
+      Math.floor(current / cols) === Math.floor(start / cols);
+    if (!continues) {
       const startLabel = indexToExcelCell(start, plateSize);
       const endLabel = indexToExcelCell(previous, plateSize);
       labels.push(
@@ -221,66 +251,6 @@ export const getExcelLabelForWells = (
     previous = current;
   }
   return labels.join(", ");
-};
-
-export const wellAnnotationsToList = (
-  wellAnnotations: WellAnnotation[],
-  plateSize: PlateSize,
-): WellAnnotationCSVRow[] => {
-  const rows = Array.from({ length: plateSize }, (_, index) => ({
-    Well: indexToExcelCell(index, plateSize),
-    Annotations: "",
-  }));
-  for (const annotation of wellAnnotations) {
-    for (const well of annotation.wells) {
-      if (well < 0 || well >= plateSize) continue;
-      const current = rows[well];
-      current.Annotations = [current.Annotations, annotation.label]
-        .filter(Boolean)
-        .join(" | ");
-      Object.assign(current, annotation.metadata ?? {});
-    }
-  }
-  return rows;
-};
-
-const csvCell = (value: string | number): string => {
-  const text = String(value);
-  return /[",\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
-};
-
-export const wellAnnotationsToCSV = (
-  wellAnnotations: WellAnnotation[],
-  plateSize: PlateSize,
-): string => {
-  const { rows, cols } = plateSizeToRowsCols(plateSize);
-  const annotationsByWell = new Map<number, WellAnnotation[]>();
-  for (const annotation of wellAnnotations) {
-    for (const well of annotation.wells) {
-      const current = annotationsByWell.get(well) ?? [];
-      annotationsByWell.set(well, [...current, annotation]);
-    }
-  }
-  const csvRows: Array<Array<string | number>> = [
-    ["idx", ...Array.from({ length: cols }, (_, index) => index + 1)],
-  ];
-  for (let row = 0; row < rows; row += 1) {
-    const cells = Array.from({ length: cols }, (_, column) => {
-      const annotations = annotationsByWell.get(row * cols + column) ?? [];
-      return annotations
-        .map((annotation) => {
-          const metadata = Object.entries(annotation.metadata ?? {})
-            .map(([key, value]) => `${key}: ${value ?? ""}`)
-            .join("; ");
-          return metadata
-            ? `${annotation.label} (${metadata})`
-            : annotation.label;
-        })
-        .join(" | ");
-    });
-    csvRows.push([getRowLabel(row), ...cells]);
-  }
-  return csvRows.map((row) => row.map(csvCell).join(",")).join("\n");
 };
 
 export const getRowLabels = (plateSize: PlateSize): string[] => {

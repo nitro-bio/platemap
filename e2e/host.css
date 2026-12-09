@@ -1,0 +1,8 @@
+/* Host page styles; the platemap stylesheet must not change these. */
+body {
+  margin: 12px;
+  font-family: Georgia, serif;
+}
+#host-button {
+  padding: 3px;
+}
